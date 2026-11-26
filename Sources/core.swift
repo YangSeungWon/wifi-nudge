@@ -277,7 +277,7 @@ func runCheck(force: Bool) {
             log("ok \(iface.ssid() ?? "?") \(curRSSI)(\(bandName(curCh))) \(pingLog) - scan skipped"); return
         }
         let last = (try? String(contentsOfFile: stateFile, encoding: .utf8)).flatMap(Double.init) ?? 0
-        if Date().timeIntervalSince1970 - last < cooldown { log("cooldown - scan skipped"); return }
+        if Date().timeIntervalSince1970 - last < cooldown { log("cooldown \(iface.ssid() ?? "?") \(curRSSI)(\(bandName(curCh))) \(pingLog) - scan skipped"); return }
     }
 
     let all = scan()
@@ -320,5 +320,10 @@ func runCheck(force: Bool) {
     let choice = showPicker(reason: reason, current: (curName, curRSSI, bandName(curCh)),
                             candidates: candidates, recommended: rec.id, timeout: dialogTimeout)
     log("choice=\(choice ?? "ignore")")
-    if let c = choice { doSwitch(c); try? FileManager.default.removeItem(atPath: slowStreakFile) }
+    if let c = choice {
+        doSwitch(c)
+        // 전환했으면 대기 시간 없이 다음 검사부터 다시 판단 (대기는 "무시"했을 때만)
+        try? FileManager.default.removeItem(atPath: slowStreakFile)
+        try? FileManager.default.removeItem(atPath: stateFile)
+    }
 }
