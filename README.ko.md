@@ -27,11 +27,6 @@ WifiNudge는 30초마다 신호를 확인해요. 지정한 네트워크들 사�
 
 ## 설치
 
-**Homebrew**
-```sh
-brew install --cask wifinudge
-```
-
 **직접 다운로드**: [Releases](../../releases)에서 `WifiNudge-x.y.z.zip`을 받아 압축을 풀고 `응용 프로그램` 폴더로 옮기세요.
 
 macOS 13 (Ventura) 이상, Apple Silicon과 Intel 모두 지원해요.

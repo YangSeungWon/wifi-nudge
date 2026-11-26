@@ -29,11 +29,6 @@ WifiNudge checks every 30 seconds. When **your current connection is weak or lag
 
 **Download**: get `WifiNudge-x.y.z.zip` from [Releases](../../releases), unzip it and move `WifiNudge.app` to `/Applications`.
 
-**Homebrew** (coming soon)
-```sh
-brew install --cask wifinudge
-```
-
 Requires macOS 13 (Ventura) or later. Runs on both Apple Silicon and Intel. Signed with Developer ID and notarized by Apple.
 
 ## First-run setup
