@@ -7,7 +7,10 @@ macOS는 지금 연결이 거의 끊길 정도가 되어야 다른 Wi-Fi를 찾�
 
 WifiNudge는 30초마다 신호를 확인해요. 지정한 네트워크들 사이에서 **지금 연결은 약하고 다른 쪽이 훨씬 세면** 선택 창을 띄워요. 버튼 하나로 전환할 수 있어요.
 
-<img src="docs/picker.png" width="460" alt="선택 창">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/picker-dark.png">
+  <img src="docs/picker.png" width="460" alt="선택 창: 추천 네트워크가 강조되고, 다른 후보와 신호 세기가 함께 표시됨">
+</picture>
 
 ## 기능
 

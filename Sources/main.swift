@@ -27,6 +27,12 @@ case "import" where args.count >= 2:
     for s in args.dropFirst() { lines.append(importPassword(s) ? "✅ \(s)" : "❌ \(s)") }
     log("import: \(lines)")
     showAlert("Wi-Fi 비밀번호 가져오기", lines.joined(separator: "\n"))
+case "render-demo" where args.count >= 2:
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        renderDemoPicker(to: args[1] + "/picker.png", dark: false)
+        renderDemoPicker(to: args[1] + "/picker-dark.png", dark: true)
+    }
 default:
     runSetup()
 }

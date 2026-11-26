@@ -189,3 +189,24 @@ func showPicker(reason: String, current: (String, Int, String), candidates: [Can
     panel.orderOut(nil)
     return result
 }
+
+/// README용 스크린샷: 가상의 네트워크 이름으로 선택 창을 PNG로 렌더링
+@MainActor
+func renderDemoPicker(to path: String, dark: Bool) {
+    let cands = [
+        Candidate(id: "Home-Living-5G", rssi: -38, band: "5GHz", hasPassword: true),
+        Candidate(id: "Home-Living", rssi: -41, band: "2.4GHz", hasPassword: true),
+        Candidate(id: "Office-WiFi", rssi: -71, band: "5GHz", hasPassword: false),
+    ]
+    let model = PickerModel(selected: cands[0].id, remaining: 87)
+    let view = PickerView(reason: "Wi-Fi 신호가 약해요", current: ("Home-Room", -78, "5GHz"),
+                          candidates: cands, recommended: cands[0].id, model: model,
+                          onSwitch: {}, onIgnore: {})
+        .background(Color(nsColor: .windowBackgroundColor))
+        .environment(\.colorScheme, dark ? .dark : .light)
+    let r = ImageRenderer(content: view)
+    r.scale = 2
+    guard let img = r.nsImage, let tiff = img.tiffRepresentation,
+          let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+    try? png.write(to: URL(fileURLWithPath: path))
+}
