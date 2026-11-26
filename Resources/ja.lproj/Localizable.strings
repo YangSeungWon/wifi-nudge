@@ -1,3 +1,6 @@
+"Switching to %@…" = "%@ に切り替え中…";
+"Connected to %@" = "%@ に接続しました";
+"Close" = "閉じる";
 "✅ Checking %d networks every 30 seconds" = "✅ %d 個のネットワークを30秒ごとに確認中";
 "⚠️ Switch stopped" = "⚠️ 切り替えを中止しました";
 "%@ · password not saved" = "%@ · パスワード未保存";

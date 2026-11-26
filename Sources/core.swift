@@ -155,29 +155,45 @@ func importPassword(_ ssid: String) -> Bool {
     return st == 0 && !pw.isEmpty && kcWrite(ssid, pw) == errSecSuccess
 }
 
-func doSwitch(_ target: String) {
-    guard let iface else { return }
+enum SwitchResult {
+    case ok(rssi: Int)
+    case failed(title: String, message: String)
+}
+
+/// 실제 전환 (UI 없음). 몇 초 걸릴 수 있으니 메인 스레드 밖에서 불러도 됨.
+func performSwitch(_ target: String) -> SwitchResult {
+    guard let iface else { return .failed(title: L("Couldn't switch Wi-Fi"), message: "Wi-Fi interface not found") }
     guard let pw = kcRead(target) else {
-        showAlert(L("Couldn't switch Wi-Fi"), L("No saved password for %@. Open WifiNudge and import it.", target)); return
+        return .failed(title: L("Couldn't switch Wi-Fi"), message: L("No saved password for %@. Open WifiNudge and import it.", target))
     }
     let found = scan().filter { $0.ssid == target }
     let pen = loadConfig()?.band24Penalty ?? Config().band24Penalty
     guard let net = found.filter(isSecured).max(by: {
         score($0.rssiValue, $0.wlanChannel, penalty: pen) < score($1.rssiValue, $1.wlanChannel, penalty: pen) }) else {
-        if found.isEmpty { showAlert(L("Couldn't switch Wi-Fi"), L("%@ is not in range.", target)) }
-        else {
-            log("REFUSED: \(target) visible but not WPA-secured (possible spoof)")
-            showAlert(L("⚠️ Switch stopped"), L("%@ appears as an unencrypted network. It may be a fake network using the same name, so WifiNudge did not connect.", target))
-        }
-        return
+        if found.isEmpty { return .failed(title: L("Couldn't switch Wi-Fi"), message: L("%@ is not in range.", target)) }
+        log("REFUSED: \(target) visible but not WPA-secured (possible spoof)")
+        return .failed(title: L("⚠️ Switch stopped"), message: L("%@ appears as an unencrypted network. It may be a fake network using the same name, so WifiNudge did not connect.", target))
     }
     do {
         try iface.associate(to: net, password: pw)
-        log("switched to \(target)")
-        notify(L("Switched Wi-Fi"), "\(target) (\(net.rssiValue) dBm)")
     } catch {
         log("associate failed: \(error)")
-        showAlert(L("Couldn't switch Wi-Fi"), "\(target): \(error.localizedDescription)")
+        return .failed(title: L("Couldn't switch Wi-Fi"), message: "\(target): \(error.localizedDescription)")
+    }
+    // 연결 완료(주소 받기)까지 최대 8초 기다림
+    for _ in 0..<16 {
+        if iface.ssid().map({ $0 == target }) ?? true, defaultGateway() != nil { break }
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+    log("switched to \(target)")
+    return .ok(rssi: iface.rssiValue())
+}
+
+/// 명령줄 `switch <SSID>`용: 결과를 알림/경고창으로
+func doSwitch(_ target: String) {
+    switch performSwitch(target) {
+    case .ok(let rssi): notify(L("Switched Wi-Fi"), "\(target) (\(rssi) dBm)")
+    case .failed(let t, let m): showAlert(t, m)
     }
 }
 
@@ -317,11 +333,11 @@ func runCheck(force: Bool) {
         try? String(Date().timeIntervalSince1970).write(toFile: stateFile, atomically: true, encoding: .utf8)
     }
 
+    // 전환은 선택 창 안에서 진행 (진행 중 → 완료 표시 후 닫힘)
     let choice = showPicker(reason: reason, current: (curName, curRSSI, bandName(curCh)),
                             candidates: candidates, recommended: rec.id, timeout: dialogTimeout)
     log("choice=\(choice ?? "ignore")")
-    if let c = choice {
-        doSwitch(c)
+    if choice != nil {
         // 전환했으면 대기 시간 없이 다음 검사부터 다시 판단 (대기는 "무시"했을 때만)
         try? FileManager.default.removeItem(atPath: slowStreakFile)
         try? FileManager.default.removeItem(atPath: stateFile)

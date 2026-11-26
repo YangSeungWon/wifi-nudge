@@ -6,6 +6,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # key -> {lang: text}; en defaults to the key itself unless given
 T = {
+"Switching to %@…": {"ko":"%@(으)로 전환 중…","ja":"%@ に切り替え中…","zh-Hans":"正在切换到 %@…"},
+"Connected to %@": {"ko":"%@에 연결됨","ja":"%@ に接続しました","zh-Hans":"已连接到 %@"},
+"Close": {"ko":"닫기","ja":"閉じる","zh-Hans":"关闭"},
 "✅ Checking %d networks every 30 seconds": {"ko":"✅ %d개 네트워크를 30초마다 확인 중","ja":"✅ %d 個のネットワークを30秒ごとに確認中","zh-Hans":"✅ 每 30 秒检查 %d 个网络"},
 "⚠️ Switch stopped": {"ko":"⚠️ 전환 중단","ja":"⚠️ 切り替えを中止しました","zh-Hans":"⚠️ 已停止切换"},
 "%@ · password not saved": {"ko":"%@ · 비밀번호 저장 필요","ja":"%@ · パスワード未保存","zh-Hans":"%@ · 未保存密码"},

@@ -32,6 +32,12 @@ case "render-demo" where args.count >= 2:
     MainActor.assumeIsolated {
         renderDemoPicker(to: args[1] + "/picker.png", dark: false)
         renderDemoPicker(to: args[1] + "/picker-dark.png", dark: true)
+        if args.contains("--phases") {   // 개발용: 전환 진행 상태 화면 확인
+            renderDemoPicker(to: args[1] + "/phase-switching.png", dark: false, phase: .switching)
+            renderDemoPicker(to: args[1] + "/phase-done.png", dark: true, phase: .done)
+            renderDemoPicker(to: args[1] + "/phase-failed.png", dark: false,
+                             phase: .failed(title: L("Couldn't switch Wi-Fi"), message: L("%@ is not in range.", "Home-Living-5G")))
+        }
     }
 default:
     runSetup()
