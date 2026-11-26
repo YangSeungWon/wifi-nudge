@@ -261,8 +261,26 @@ func runCheck(force: Bool) {
     let curRSSI = iface.rssiValue()
     guard curRSSI != 0 else { log("not connected"); return }
 
-    let all = scan()
     let pen = cfg.band24Penalty
+    let curScore = score(curRSSI, curCh, penalty: pen)
+
+    // 응답 시간 먼저 (스캔보다 훨씬 가벼움). 두 번 연속 느리면 '느림'
+    let link = measureLink()
+    let slowNow = link.map { ($0.avgMs ?? 0) >= Double(cfg.slowPingMs) || $0.lossPct >= cfg.lossPercent } ?? false
+    let streak = slowNow ? ((try? String(contentsOfFile: slowStreakFile, encoding: .utf8)).flatMap(Int.init) ?? 0) + 1 : 0
+    try? String(streak).write(toFile: slowStreakFile, atomically: true, encoding: .utf8)
+    let pingLog = link.map { "ping \($0.target) avg=\($0.avgMs.map { String(format: "%.0f", $0) } ?? "-")ms loss=\($0.lossPct)% streak=\(streak)" } ?? "ping n/a"
+
+    // 신호도 좋고 핑도 정상이면 스캔 생략 (배터리·순간 끊김 절약)
+    if !force {
+        if curScore >= cfg.weakThreshold && streak < 2 {
+            log("ok \(iface.ssid() ?? "?") \(curRSSI)(\(bandName(curCh))) \(pingLog) - scan skipped"); return
+        }
+        let last = (try? String(contentsOfFile: stateFile, encoding: .utf8)).flatMap(Double.init) ?? 0
+        if Date().timeIntervalSince1970 - last < cooldown { log("cooldown - scan skipped"); return }
+    }
+
+    let all = scan()
     let managed = strongestBySSID(all.filter { cfg.networks.contains($0.ssid ?? "") && isSecured($0) }, penalty: pen)
     for n in all where cfg.networks.contains(n.ssid ?? "") && !isSecured(n) && !isEnterprise(n) {
         log("WARN: \(n.ssid!) ch\(n.wlanChannel?.channelNumber ?? 0) is not WPA-secured, ignored (possible spoof)")
@@ -281,19 +299,11 @@ func runCheck(force: Bool) {
         .map { Candidate(id: $0.ssid!, rssi: $0.rssiValue, band: bandName($0.wlanChannel), hasPassword: kcHas($0.ssid!)) }
         .sorted { $0.score(pen) > $1.score(pen) }
     let recommended = candidates.first(where: { $0.hasPassword })
-    let curScore = score(curRSSI, curCh, penalty: pen)
-    log("cur=\(curName) \(curRSSI)(\(bandName(curCh))) rec=\(recommended?.id ?? "-") \(recommended?.rssi ?? 0) others=\(candidates.map { "\($0.id)\($0.rssi)(\($0.band))" })")
+    log("cur=\(curName) \(curRSSI)(\(bandName(curCh))) rec=\(recommended?.id ?? "-") \(recommended?.rssi ?? 0) others=\(candidates.map { "\($0.id)\($0.rssi)(\($0.band))" }) \(pingLog)")
 
     guard let rec = recommended ?? (force ? candidates.first : nil) else { return }
 
-    // 응답 시간: 두 번 연속 느리면 '느림'으로 판단
     var reason = L("Weak Wi-Fi signal")
-    let link = measureLink()
-    let slowNow = link.map { ($0.avgMs ?? 0) >= Double(cfg.slowPingMs) || $0.lossPct >= cfg.lossPercent } ?? false
-    let streak = slowNow ? ((try? String(contentsOfFile: slowStreakFile, encoding: .utf8)).flatMap(Int.init) ?? 0) + 1 : 0
-    try? String(streak).write(toFile: slowStreakFile, atomically: true, encoding: .utf8)
-    if let l = link { log("ping \(l.target) avg=\(l.avgMs.map { String(format: "%.0f", $0) } ?? "-")ms loss=\(l.lossPct)% streak=\(streak)") }
-
     let recScore = rec.score(pen)
     let weakSignal = curScore < cfg.weakThreshold && recScore >= curScore + cfg.margin
     let slowLink = streak >= 2 && recScore >= curScore - 5
@@ -304,8 +314,6 @@ func runCheck(force: Bool) {
 
     if !force {
         guard weakSignal || slowLink else { return }
-        let last = (try? String(contentsOfFile: stateFile, encoding: .utf8)).flatMap(Double.init) ?? 0
-        if Date().timeIntervalSince1970 - last < cooldown { log("cooldown"); return }
         try? String(Date().timeIntervalSince1970).write(toFile: stateFile, atomically: true, encoding: .utf8)
     }
 
