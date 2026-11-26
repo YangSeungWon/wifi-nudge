@@ -2,7 +2,7 @@
 # homebrew-cask 에 PR 하거나 개인 tap(github.com/YangSeungWon/homebrew-tap)에 올리세요.
 cask "wifinudge" do
   version "0.1.0"
-  sha256 "REPLACE_WITH_SHA256"
+  sha256 "a7388b02faa7a4f1099c4da1cf22330d020191f328d156166e0792c72714feb5"
 
   url "https://github.com/YangSeungWon/wifi-nudge/releases/download/v#{version}/WifiNudge-#{version}.zip"
   name "WifiNudge"
