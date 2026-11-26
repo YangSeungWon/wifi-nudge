@@ -165,8 +165,8 @@ struct SetupView: View {
             HStack(spacing: 12) {
                 Image(systemName: "wifi").font(.system(size: 30, weight: .semibold)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("WifiNudge 설정").font(.system(size: 22, weight: .bold))
-                    Text("약한 Wi-Fi에 붙어 있으면 더 센 네트워크로 바꾸라고 알려줘요")
+                    Text(L("WifiNudge Settings")).font(.system(size: 22, weight: .bold))
+                    Text(L("Get nudged to switch when you're stuck on a weak Wi-Fi network"))
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                 }
             }
@@ -185,14 +185,14 @@ struct SetupView: View {
                     Text(statusLine).font(.system(size: 12)).foregroundStyle(.secondary)
                     HStack(spacing: 10) {
                         Text("v\(appVersion)").font(.system(size: 11)).foregroundStyle(.tertiary)
-                        Button("로그 보기") { NSWorkspace.shared.open(URL(fileURLWithPath: logPath)) }
+                        Button(L("View Log")) { NSWorkspace.shared.open(URL(fileURLWithPath: logPath)) }
                             .buttonStyle(.link).font(.system(size: 11))
-                        Button("WifiNudge 제거…") { confirmUninstall() }
+                        Button(L("Uninstall WifiNudge…")) { confirmUninstall() }
                             .buttonStyle(.link).font(.system(size: 11)).foregroundStyle(.red)
                     }
                 }
                 Spacer()
-                BigButton(title: "완료", action: { m.save(); onDone() })
+                BigButton(title: L("Done"), action: { m.save(); onDone() })
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -202,16 +202,16 @@ struct SetupView: View {
 
     var statusLine: String {
         let n = m.selectedRows.count
-        return m.agentOn ? "✅ \(n)개 네트워크를 30초마다 확인 중" : "백그라운드 확인이 꺼져 있어요"
+        return m.agentOn ? L("✅ Checking %d networks every 30 seconds", n) : L("Background checking is off")
     }
 
     // ① 위치 권한
     var step1: some View {
         VStack(alignment: .leading, spacing: 10) {
-            StepHeader(num: 1, title: "위치 권한", done: m.locAuthorized,
-                       subtitle: "macOS는 위치 권한이 있어야 Wi-Fi 이름을 보여줘요. 위치 자체는 쓰지 않아요.")
+            StepHeader(num: 1, title: L("Location Permission"), done: m.locAuthorized,
+                       subtitle: L("macOS only shows Wi-Fi names to apps with location permission. Your location itself is never used."))
             if !m.locAuthorized {
-                BigButton(title: "허용하기", icon: "location.fill", action: m.requestLocation).padding(.leading, 38)
+                BigButton(title: L("Allow"), icon: "location.fill", action: m.requestLocation).padding(.leading, 38)
             }
         }
     }
@@ -219,19 +219,19 @@ struct SetupView: View {
     // ② 네트워크 선택
     var step2: some View {
         VStack(alignment: .leading, spacing: 10) {
-            StepHeader(num: 2, title: "관리할 네트워크", done: m.selectedRows.count >= 2 && m.targetCount >= 1,
-                       subtitle: "서로 바꿔 탈 네트워크를 골라 주세요 (2개 이상). 학교/회사 계정 네트워크는 거기서 빠져나오는 용도로만 쓰여요.")
+            StepHeader(num: 2, title: L("Networks"), done: m.selectedRows.count >= 2 && m.targetCount >= 1,
+                       subtitle: L("Pick the networks to switch between (2 or more). School/work login networks are only switched away from."))
             VStack(spacing: 6) {
                 if m.scanning && m.rows.isEmpty { ProgressView().frame(maxWidth: .infinity) }
                 ForEach(m.visibleRows) { r in netRow(r) }
                 HStack {
                     if m.hiddenCount > 0 {
-                        Button(m.showAll ? "근처에 없는 네트워크 숨기기" : "근처에 없는 네트워크 \(m.hiddenCount)개 더 보기") { m.showAll.toggle() }
+                        Button(m.showAll ? L("Hide networks not in range") : L("Show %d more networks not in range", m.hiddenCount)) { m.showAll.toggle() }
                             .buttonStyle(.link).font(.system(size: 12))
                     }
                     Spacer()
                     Button { m.refresh(selected: Set(m.selectedRows.map(\.id))) } label: {
-                        Label(m.scanning ? "스캔 중…" : "다시 스캔", systemImage: "arrow.clockwise")
+                        Label(m.scanning ? L("Scanning…") : L("Rescan"), systemImage: "arrow.clockwise")
                     }
                     .buttonStyle(.link).font(.system(size: 12)).disabled(m.scanning)
                 }
@@ -257,17 +257,17 @@ struct SetupView: View {
                 }
                 Text(r.id).font(.system(size: 14, weight: r.selected ? .semibold : .regular))
                 if r.enterprise {
-                    Text("계정 로그인 · 빠져나오기만").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Text(L("Account login · switch away only")).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
                         .padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(Color.secondary.opacity(0.18)))
                 } else if !r.secured {
-                    Text("암호 없음").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                    Text(L("Unencrypted")).font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                         .padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(Color.red))
                 }
                 Spacer()
                 if let rssi = r.rssi {
                     Text("\(r.band)  \(rssi) dBm").font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
                 } else {
-                    Text("근처에 없음").font(.system(size: 12)).foregroundStyle(.tertiary)
+                    Text(L("Not in range")).font(.system(size: 12)).foregroundStyle(.tertiary)
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
@@ -280,9 +280,9 @@ struct SetupView: View {
     // ③ 비밀번호
     var step3: some View {
         VStack(alignment: .leading, spacing: 10) {
-            StepHeader(num: 3, title: "비밀번호 가져오기",
+            StepHeader(num: 3, title: L("Import Passwords"),
                        done: !m.selectedRows.isEmpty && m.missingPw.isEmpty,
-                       subtitle: "Mac에 저장된 Wi-Fi 비밀번호를 가져와요. 네트워크마다 Mac 로그인 비밀번호를 한 번씩 물어봐요.")
+                       subtitle: L("Imports the Wi-Fi passwords already saved on this Mac. macOS asks for your login password once per network."))
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(m.selectedRows) { r in
                     HStack(spacing: 8) {
@@ -293,14 +293,14 @@ struct SetupView: View {
                         else { Image(systemName: "circle.dashed").foregroundStyle(.secondary) }
                         Text(r.id).font(.system(size: 13))
                         if r.enterprise {
-                            Text("계정 로그인 방식 · 비밀번호 필요 없음").font(.system(size: 11)).foregroundStyle(.secondary)
+                            Text(L("Account login · no password needed")).font(.system(size: 11)).foregroundStyle(.secondary)
                         } else if r.importFailed {
-                            Text("취소됐거나 이 Mac에 저장된 비밀번호가 없어요").font(.system(size: 11)).foregroundStyle(.red)
+                            Text(L("Cancelled, or no password saved on this Mac")).font(.system(size: 11)).foregroundStyle(.red)
                         }
                     }
                 }
                 if !m.missingPw.isEmpty {
-                    BigButton(title: "\(m.missingPw.count)개 가져오기", icon: "key.fill", action: m.importMissing)
+                    BigButton(title: L("Import %d", m.missingPw.count), icon: "key.fill", action: m.importMissing)
                         .padding(.top, 4)
                 }
             }
@@ -313,45 +313,45 @@ struct SetupView: View {
     // ④ 백그라운드
     var step4: some View {
         VStack(alignment: .leading, spacing: 12) {
-            StepHeader(num: 4, title: "백그라운드 확인", done: m.agentOn,
-                       subtitle: "30초마다 신호와 응답 시간을 확인하고, 기준에 걸리면 선택 창을 띄워요. 집중 모드여도 떠요.")
+            StepHeader(num: 4, title: L("Background Checking"), done: m.agentOn,
+                       subtitle: L("Checks signal and response time every 30 seconds and shows a prompt when a threshold is hit. Shows even in Focus mode."))
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Text("지금 연결이").font(.system(size: 13))
+                    Text(L("rule.weak.prefix")).font(.system(size: 13))
                     Stepper("\(m.weak) dBm", value: $m.weak, in: -85 ... -45, step: 5).font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    Text("보다 약하고").font(.system(size: 13))
+                    Text(L("rule.weak.suffix")).font(.system(size: 13))
                 }
                 HStack(spacing: 8) {
-                    Text("다른 네트워크가").font(.system(size: 13))
+                    Text(L("rule.margin.prefix")).font(.system(size: 13))
                     Stepper("\(m.margin) dB", value: $m.margin, in: 5 ... 40, step: 5).font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    Text("이상 세면 알려줘요").font(.system(size: 13))
+                    Text(L("rule.margin.suffix")).font(.system(size: 13))
                 }
                 HStack(spacing: 8) {
-                    Text("2.4GHz는").font(.system(size: 13))
+                    Text(L("rule.band24.prefix")).font(.system(size: 13))
                     Stepper("\(m.pen24) dB", value: $m.pen24, in: 0 ... 15, step: 1).font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    Text("낮게 쳐서 판단 (간섭이 많아서)").font(.system(size: 13))
+                    Text(L("rule.band24.suffix")).font(.system(size: 13))
                 }
-                Text("또는").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                Text(L("rule.or")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
-                    Text("공유기 응답이").font(.system(size: 13))
+                    Text(L("rule.ping.prefix")).font(.system(size: 13))
                     Stepper("\(m.slowPing) ms", value: $m.slowPing, in: 50 ... 500, step: 25).font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    Text("이상이거나").font(.system(size: 13))
+                    Text(L("rule.ping.suffix")).font(.system(size: 13))
                 }
                 HStack(spacing: 8) {
-                    Text("손실이").font(.system(size: 13))
+                    Text(L("rule.loss.prefix")).font(.system(size: 13))
                     Stepper("\(m.loss)%", value: $m.loss, in: 5 ... 90, step: 5).font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    Text("이상인 게 두 번 연속이면 알려줘요").font(.system(size: 13))
+                    Text(L("rule.loss.suffix")).font(.system(size: 13))
                 }
                 HStack(spacing: 10) {
                     if m.agentOn {
-                        Label("켜짐", systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 14, weight: .semibold))
-                        BigButton(title: "끄기", prominent: false, action: { m.toggleAgent(false) })
+                        Label(L("On"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 14, weight: .semibold))
+                        BigButton(title: L("Turn Off"), prominent: false, action: { m.toggleAgent(false) })
                     } else if m.agent == .needsApproval {
-                        Label("시스템 설정 → 로그인 항목에서 WifiNudge를 허용해 주세요", systemImage: "exclamationmark.circle.fill")
+                        Label(L("Allow WifiNudge in System Settings → Login Items"), systemImage: "exclamationmark.circle.fill")
                             .foregroundStyle(.orange).font(.system(size: 13, weight: .semibold))
-                        BigButton(title: "다시 확인", prominent: false, action: m.refreshAgent)
+                        BigButton(title: L("Check Again"), prominent: false, action: m.refreshAgent)
                     } else {
-                        BigButton(title: "켜기", icon: "play.fill", action: { m.toggleAgent(true) })
+                        BigButton(title: L("Turn On"), icon: "play.fill", action: { m.toggleAgent(true) })
                     }
                 }
             }
@@ -371,11 +371,11 @@ let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionS
 
 func confirmUninstall() {
     let a = NSAlert()
-    a.messageText = "WifiNudge를 제거할까요?"
-    a.informativeText = "백그라운드 확인을 끄고, 저장한 Wi-Fi 비밀번호 사본과 설정을 지운 뒤 앱을 휴지통으로 옮겨요. macOS에 원래 저장된 Wi-Fi 정보는 그대로예요."
+    a.messageText = L("Uninstall WifiNudge?")
+    a.informativeText = L("This turns off background checking, deletes the saved password copies and settings, and moves the app to the Trash. Wi-Fi networks saved in macOS are not affected.")
     a.alertStyle = .warning
-    a.addButton(withTitle: "제거")
-    a.addButton(withTitle: "취소")
+    a.addButton(withTitle: L("Uninstall"))
+    a.addButton(withTitle: L("Cancel"))
     a.buttons[0].hasDestructiveAction = true
     if a.runModal() == .alertFirstButtonReturn { uninstallEverything() }
 }

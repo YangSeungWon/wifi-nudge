@@ -158,26 +158,26 @@ func importPassword(_ ssid: String) -> Bool {
 func doSwitch(_ target: String) {
     guard let iface else { return }
     guard let pw = kcRead(target) else {
-        showAlert("Wi-Fi 전환 실패", "\(target) 비밀번호가 없어요. WifiNudge를 열어서 비밀번호를 가져와 주세요."); return
+        showAlert(L("Couldn't switch Wi-Fi"), L("No saved password for %@. Open WifiNudge and import it.", target)); return
     }
     let found = scan().filter { $0.ssid == target }
     let pen = loadConfig()?.band24Penalty ?? Config().band24Penalty
     guard let net = found.filter(isSecured).max(by: {
         score($0.rssiValue, $0.wlanChannel, penalty: pen) < score($1.rssiValue, $1.wlanChannel, penalty: pen) }) else {
-        if found.isEmpty { showAlert("Wi-Fi 전환 실패", "\(target)가 안 보여요") }
+        if found.isEmpty { showAlert(L("Couldn't switch Wi-Fi"), L("%@ is not in range.", target)) }
         else {
             log("REFUSED: \(target) visible but not WPA-secured (possible spoof)")
-            showAlert("⚠️ 전환 중단", "\(target)가 암호 없는 네트워크로 보여요. 같은 이름의 가짜 Wi-Fi일 수 있어서 연결하지 않았어요.")
+            showAlert(L("⚠️ Switch stopped"), L("%@ appears as an unencrypted network. It may be a fake network using the same name, so WifiNudge did not connect.", target))
         }
         return
     }
     do {
         try iface.associate(to: net, password: pw)
         log("switched to \(target)")
-        notify("Wi-Fi 전환 완료", "\(target) (\(net.rssiValue) dBm)")
+        notify(L("Switched Wi-Fi"), "\(target) (\(net.rssiValue) dBm)")
     } catch {
         log("associate failed: \(error)")
-        showAlert("Wi-Fi 전환 실패", "\(target): \(error.localizedDescription)")
+        showAlert(L("Couldn't switch Wi-Fi"), "\(target): \(error.localizedDescription)")
     }
 }
 
@@ -287,7 +287,7 @@ func runCheck(force: Bool) {
     guard let rec = recommended ?? (force ? candidates.first : nil) else { return }
 
     // 응답 시간: 두 번 연속 느리면 '느림'으로 판단
-    var reason = "신호가 약해요"
+    var reason = L("Weak Wi-Fi signal")
     let link = measureLink()
     let slowNow = link.map { ($0.avgMs ?? 0) >= Double(cfg.slowPingMs) || $0.lossPct >= cfg.lossPercent } ?? false
     let streak = slowNow ? ((try? String(contentsOfFile: slowStreakFile, encoding: .utf8)).flatMap(Int.init) ?? 0) + 1 : 0
@@ -298,8 +298,8 @@ func runCheck(force: Bool) {
     let weakSignal = curScore < cfg.weakThreshold && recScore >= curScore + cfg.margin
     let slowLink = streak >= 2 && recScore >= curScore - 5
     if slowLink, let l = link {
-        reason = l.lossPct >= cfg.lossPercent ? "연결이 끊겨요 (손실 \(l.lossPct)%)"
-                                              : "응답이 느려요 (평균 \(Int(l.avgMs ?? 0))ms)"
+        reason = l.lossPct >= cfg.lossPercent ? L("Connection is dropping (%d%% loss)", l.lossPct)
+                                              : L("Slow response (avg %d ms)", Int(l.avgMs ?? 0))
     }
 
     if !force {

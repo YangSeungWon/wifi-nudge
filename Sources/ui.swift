@@ -42,7 +42,7 @@ struct PickerView: View {
                     Text(reason)
                         .font(.system(size: 21, weight: .bold))
                     HStack(spacing: 6) {
-                        Text("지금")
+                        Text(L("Now"))
                             .foregroundStyle(.secondary)
                         Text(current.name).fontWeight(.semibold)
                         Text("\(current.rssi) dBm")
@@ -62,7 +62,7 @@ struct PickerView: View {
             // 버튼
             HStack(spacing: 12) {
                 Button(action: onIgnore) {
-                    Text("무시")
+                    Text(L("Ignore"))
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(.secondary)
                         .frame(width: 110)
@@ -76,7 +76,7 @@ struct PickerView: View {
                 Button(action: onSwitch) {
                     HStack(spacing: 8) {
                         Image(systemName: "arrow.right.circle.fill")
-                        Text("\(model.selected)(으)로 전환")
+                        Text(L("Switch to %@", model.selected))
                     }
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white)
@@ -89,13 +89,13 @@ struct PickerView: View {
                 .keyboardShortcut(.defaultAction)
             }
 
-            Text("\(model.remaining)초 후 자동으로 닫혀요 · Return 전환 · Esc 무시")
+            Text(L("Closes in %d s · Return to switch · Esc to ignore", model.remaining))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
                 .frame(maxWidth: .infinity)
         }
         .padding(24)
-        .frame(width: 460)
+        .frame(width: 500)
     }
 
     @ViewBuilder
@@ -115,15 +115,17 @@ struct PickerView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(c.id).font(.system(size: isRec ? 16 : 14, weight: isRec ? .bold : .medium))
+                            .lineLimit(1).truncationMode(.middle).layoutPriority(1)
                         if isRec {
-                            Text("추천")
+                            Text(L("Recommended"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 7).padding(.vertical, 2)
                                 .background(Capsule().fill(Color.green))
+                                .fixedSize()
                         }
                     }
-                    Text(c.hasPassword ? c.band : "\(c.band) · 비밀번호 저장 필요")
+                    Text(c.hasPassword ? c.band : L("%@ · password not saved", c.band))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -199,7 +201,7 @@ func renderDemoPicker(to path: String, dark: Bool) {
         Candidate(id: "Office-WiFi", rssi: -71, band: "5GHz", hasPassword: false),
     ]
     let model = PickerModel(selected: cands[0].id, remaining: 87)
-    let view = PickerView(reason: "Wi-Fi 신호가 약해요", current: ("Home-Room", -78, "5GHz"),
+    let view = PickerView(reason: L("Weak Wi-Fi signal"), current: ("Home-Room", -78, "5GHz"),
                           candidates: cands, recommended: cands[0].id, model: model,
                           onSwitch: {}, onIgnore: {})
         .background(Color(nsColor: .windowBackgroundColor))

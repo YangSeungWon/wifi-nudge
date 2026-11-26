@@ -1,0 +1,3 @@
+"NSLocationUsageDescription" = "macOS only shows nearby Wi-Fi names to apps with location permission. WifiNudge never uses or stores your location.";
+"NSLocationWhenInUseUsageDescription" = "macOS only shows nearby Wi-Fi names to apps with location permission. WifiNudge never uses or stores your location.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "macOS only shows nearby Wi-Fi names to apps with location permission. WifiNudge never uses or stores your location.";

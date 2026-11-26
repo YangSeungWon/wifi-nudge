@@ -26,7 +26,7 @@ case "import" where args.count >= 2:
     var lines: [String] = []
     for s in args.dropFirst() { lines.append(importPassword(s) ? "✅ \(s)" : "❌ \(s)") }
     log("import: \(lines)")
-    showAlert("Wi-Fi 비밀번호 가져오기", lines.joined(separator: "\n"))
+    showAlert(L("Import Wi-Fi passwords"), lines.joined(separator: "\n"))
 case "render-demo" where args.count >= 2:
     NSApplication.shared.setActivationPolicy(.prohibited)
     MainActor.assumeIsolated {

@@ -26,6 +26,7 @@ if [[ ! -f "$BUILD/AppIcon.icns" ]]; then
 fi
 cp "$BUILD/AppIcon.icns" "$APP/Contents/Resources/"
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+cp -R "$ROOT"/Resources/*.lproj "$APP/Contents/Resources/"
 cp "$ROOT/Resources/$BID.agent.plist" "$APP/Contents/Library/LaunchAgents/"
 
 # 컴파일 (아키텍처별 → lipo)
